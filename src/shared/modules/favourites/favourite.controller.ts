@@ -2,7 +2,8 @@ import {inject, injectable} from 'inversify';
 import type {Request, Response} from 'express';
 import {Types} from 'mongoose';
 import {Controller} from '../../libs/rest/controller.abstract.js';
-import {requireUser} from '../../libs/rest/auth.js';
+import {requireAuthenticated, requireUser} from '../../libs/rest/auth.js';
+import {DocumentExistsMiddleware} from '../../libs/rest/document-exists.middleware.js';
 import {HttpError} from '../../libs/rest/http-error.js';
 import {TYPES} from '../../types/di.type.js';
 import type {IFavouriteService} from './favourite-service.interface.js';
@@ -18,7 +19,11 @@ export class FavouriteController extends Controller {
   ) {
     super();
     this.addRoute({path: '/', method: 'get', handler: this.index});
-    this.addRoute({path: '/:offerId', method: 'post', handler: this.create, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
+    this.addRoute({path: '/:offerId', method: 'post', handler: this.create, middlewares: [
+      new ValidateObjectIdMiddleware('offerId'),
+      requireAuthenticated,
+      new DocumentExistsMiddleware((req) => req.params.offerId, (id) => this.offerService.findById(id), 'Предложение не найдено')
+    ]});
     this.addRoute({path: '/:offerId', method: 'delete', handler: this.delete, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
   }
 
@@ -29,9 +34,6 @@ export class FavouriteController extends Controller {
 
   private async create(req: Request<Record<string, string>>, res: Response): Promise<void> {
     const user = requireUser(res);
-    if (!await this.offerService.findById(req.params.offerId)) {
-      throw new HttpError(404, 'Предложение не найдено');
-    }
     await this.favouriteService.create({user: user._id, offer: new Types.ObjectId(req.params.offerId)});
     this.noContent(res);
   }
