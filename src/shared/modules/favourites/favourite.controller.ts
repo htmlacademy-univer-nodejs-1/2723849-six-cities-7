@@ -8,6 +8,7 @@ import {TYPES} from '../../types/di.type.js';
 import type {IFavouriteService} from './favourite-service.interface.js';
 import type {IOfferService} from '../offer/offer-service.interface.js';
 import {toOfferPreviewRdo} from '../offer/rdo/offer.rdo.js';
+import {ValidateObjectIdMiddleware} from '../../libs/rest/validate-object-id.js';
 
 @injectable()
 export class FavouriteController extends Controller {
@@ -17,8 +18,8 @@ export class FavouriteController extends Controller {
   ) {
     super();
     this.addRoute({path: '/', method: 'get', handler: this.index});
-    this.addRoute({path: '/:offerId', method: 'post', handler: this.create});
-    this.addRoute({path: '/:offerId', method: 'delete', handler: this.delete});
+    this.addRoute({path: '/:offerId', method: 'post', handler: this.create, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
+    this.addRoute({path: '/:offerId', method: 'delete', handler: this.delete, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
   }
 
   private async index(_req: Request, res: Response): Promise<void> {

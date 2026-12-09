@@ -1,6 +1,6 @@
 import type {RequestHandler} from 'express';
 import type {ParamsDictionary} from 'express-serve-static-core';
-import {IMiddleware} from './middleware.interface.js';
+import type {IMiddleware} from './middleware.interface.js';
 
 export type HttpMethod = 'get' | 'post' | 'patch' | 'put' | 'delete';
 

@@ -8,6 +8,7 @@ import type {IOfferService, OfferView} from './offer-service.interface.js';
 import type {CreateOfferBodyDto, UpdateOfferBodyDto} from './dto/offer-body.dto.js';
 import {toCreateOfferData, toOfferData} from './dto/offer-body.dto.js';
 import {toOfferPreviewRdo, toOfferRdo} from './rdo/offer.rdo.js';
+import {ValidateObjectIdMiddleware} from '../../libs/rest/validate-object-id.js';
 
 
 @injectable()
@@ -15,10 +16,10 @@ export class OfferController extends Controller {
   constructor(@inject(TYPES.OfferService) private readonly offerService: IOfferService) {
     super();
     this.addRoute({path: '/', method: 'get', handler: this.index});
-    this.addRoute({path: '/:offerId', method: 'get', handler: this.show});
+    this.addRoute({path: '/:offerId', method: 'get', handler: this.show, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
     this.addRoute({path: '/', method: 'post', handler: this.create});
-    this.addRoute({path: '/:offerId', method: 'patch', handler: this.update});
-    this.addRoute({path: '/:offerId', method: 'delete', handler: this.delete});
+    this.addRoute({path: '/:offerId', method: 'patch', handler: this.update, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
+    this.addRoute({path: '/:offerId', method: 'delete', handler: this.delete, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
   }
 
   private async index(req: Request<object, unknown, unknown, {limit?: string}>, res: Response): Promise<void> {

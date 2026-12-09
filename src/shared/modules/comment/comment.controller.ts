@@ -8,11 +8,12 @@ import { Types } from 'mongoose';
 import {HttpError} from '../../libs/rest/http-error.js';
 import {toCommentRdo} from './rdo/comment.rdo.js';
 import {IUserService} from '../user/user-service.interface.js';
+import {ValidateObjectIdMiddleware} from '../../libs/rest/validate-object-id.js';
 
 type CreateCommentBody = {
   text?: unknown;
   rating?: unknown;
-  authorId?: unknown;
+  authorId: string;
 };
 
 @injectable()
@@ -22,15 +23,15 @@ export class CommentController extends Controller{
     @inject(TYPES.OfferService) private readonly offerService: IOfferService,
     @inject(TYPES.UserService) private readonly userService: IUserService) {
     super();
-    this.addRoute({path: '/:offerId/comments', method: 'get', handler: this.index});
-    this.addRoute({path: '/:offerId/comments', method: 'post', handler: this.create});
+    this.addRoute({path: '/:offerId/comments', method: 'get', handler: this.index, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
+    this.addRoute({path: '/:offerId/comments', method: 'post', handler: this.create, middlewares: [
+      new ValidateObjectIdMiddleware('offerId'),
+      new ValidateObjectIdMiddleware('authorId', 'body')
+    ]});
   }
 
   private async index(req: Request<{offerId: string}>, res: Response): Promise<void> {
     const {offerId} = req.params;
-    if (!Types.ObjectId.isValid(offerId)) {
-      throw new HttpError(400, 'Incorrect OfferId');
-    }
     const offer = await this.offerService.findById(offerId);
     if (!offer) {
       throw new HttpError(404, 'Offer not found');
@@ -43,10 +44,7 @@ export class CommentController extends Controller{
   private async create(
     req: Request<{offerId: string}, unknown, CreateCommentBody>, res: Response): Promise<void> {
     const {offerId} = req.params;
-    const {text, rating, authorId} = req.body ?? {};
-    if (!Types.ObjectId.isValid(offerId)) {
-      throw new HttpError(400, 'Incorrect OfferId');
-    }
+    const {text, rating, authorId} = req.body;
     if (typeof text !== 'string' || text.length < 5 || text.length > 1024) {
       throw new HttpError(400, 'Текст должен содержать от 5 до 1024 символов');
     }
@@ -54,11 +52,6 @@ export class CommentController extends Controller{
     if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) {
       throw new HttpError(400, 'Рейтинг должен быть целым числом от 1 до 5');
     }
-
-    if (typeof authorId !== 'string' || !Types.ObjectId.isValid(authorId)) {
-      throw new HttpError(400, 'Некорректный ID автора');
-    }
-
     if (!await this.offerService.findById(offerId)) {
       throw new HttpError(404, 'Предложение не найдено');
     }
