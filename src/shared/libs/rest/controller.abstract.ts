@@ -12,9 +12,13 @@ export abstract class Controller implements IController {
 
   public addRoute<P extends ParamsDictionary>(route: IRoute<P>): void {
     const handler = route.handler.bind(this);
+    const middlewares = (route.middlewares ?? []).map(
+      (middleware) => middleware.execute.bind(middleware)
+    );
 
     this.router[route.method]<P>(
       route.path,
+      ...middlewares,
       asyncHandler<P>(async (req, res, next): Promise<void> => {
         await handler(req, res, next);
       })
