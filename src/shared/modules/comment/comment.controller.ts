@@ -9,6 +9,8 @@ import {HttpError} from '../../libs/rest/http-error.js';
 import {toCommentRdo} from './rdo/comment.rdo.js';
 import {IUserService} from '../user/user-service.interface.js';
 import {ValidateObjectIdMiddleware} from '../../libs/rest/validate-object-id.js';
+import {CreateCommentBodyDto} from './dto/create-comment-body.dto.js';
+import {ValidateBodyMiddleware} from '../../libs/rest/validate-body.middleware.js';
 
 type CreateCommentBody = {
   text?: unknown;
@@ -26,7 +28,7 @@ export class CommentController extends Controller{
     this.addRoute({path: '/:offerId/comments', method: 'get', handler: this.index, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
     this.addRoute({path: '/:offerId/comments', method: 'post', handler: this.create, middlewares: [
       new ValidateObjectIdMiddleware('offerId'),
-      new ValidateObjectIdMiddleware('authorId', 'body')
+      new ValidateBodyMiddleware(CreateCommentBodyDto)
     ]});
   }
 

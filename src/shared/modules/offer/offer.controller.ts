@@ -5,11 +5,11 @@ import {currentUser, requireUser} from '../../libs/rest/auth.js';
 import {HttpError} from '../../libs/rest/http-error.js';
 import {TYPES} from '../../types/di.type.js';
 import type {IOfferService, OfferView} from './offer-service.interface.js';
-import type {CreateOfferBodyDto, UpdateOfferBodyDto} from './dto/offer-body.dto.js';
-import {toCreateOfferData, toOfferData} from './dto/offer-body.dto.js';
+import {CreateOfferBodyDto, toCreateOfferData, toOfferData} from './dto/offer-body.dto.js';
+import type {UpdateOfferBodyDto} from './dto/offer-body.dto.js';
 import {toOfferPreviewRdo, toOfferRdo} from './rdo/offer.rdo.js';
 import {ValidateObjectIdMiddleware} from '../../libs/rest/validate-object-id.js';
-
+import {ValidateBodyMiddleware} from '../../libs/rest/validate-body.middleware.js';
 
 @injectable()
 export class OfferController extends Controller {
@@ -17,7 +17,14 @@ export class OfferController extends Controller {
     super();
     this.addRoute({path: '/', method: 'get', handler: this.index});
     this.addRoute({path: '/:offerId', method: 'get', handler: this.show, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
-    this.addRoute({path: '/', method: 'post', handler: this.create});
+    this.addRoute({path: '/', method: 'post', handler: this.create, middlewares: [
+      {execute: (_req, res, next) => {
+        requireUser(res);
+        next();
+      }},
+      new ValidateBodyMiddleware(CreateOfferBodyDto)
+    ]
+    });
     this.addRoute({path: '/:offerId', method: 'patch', handler: this.update, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
     this.addRoute({path: '/:offerId', method: 'delete', handler: this.delete, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
   }
