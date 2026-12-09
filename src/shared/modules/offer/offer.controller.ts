@@ -3,10 +3,10 @@ import type {Request, Response} from 'express';
 import {Controller} from '../../libs/rest/controller.abstract.js';
 import {currentUser, requireUser} from '../../libs/rest/auth.js';
 import {HttpError} from '../../libs/rest/http-error.js';
+import type {IMiddleware} from '../../libs/rest/middleware.interface.js';
 import {TYPES} from '../../types/di.type.js';
 import type {IOfferService, OfferView} from './offer-service.interface.js';
-import {CreateOfferBodyDto, toCreateOfferData, toOfferData} from './dto/offer-body.dto.js';
-import type {UpdateOfferBodyDto} from './dto/offer-body.dto.js';
+import {CreateOfferBodyDto, UpdateOfferBodyDto, toCreateOfferData, toOfferData} from './dto/offer-body.dto.js';
 import {toOfferPreviewRdo, toOfferRdo} from './rdo/offer.rdo.js';
 import {ValidateObjectIdMiddleware} from '../../libs/rest/validate-object-id.js';
 import {ValidateBodyMiddleware} from '../../libs/rest/validate-body.middleware.js';
@@ -15,22 +15,34 @@ import {ValidateBodyMiddleware} from '../../libs/rest/validate-body.middleware.j
 export class OfferController extends Controller {
   constructor(@inject(TYPES.OfferService) private readonly offerService: IOfferService) {
     super();
+    const requireAuthenticated: IMiddleware = {
+      execute: (_req, res, next) => {
+        requireUser(res);
+        next();
+      }
+    };
+
     this.addRoute({path: '/', method: 'get', handler: this.index});
     this.addRoute({path: '/:offerId', method: 'get', handler: this.show, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
     this.addRoute({path: '/', method: 'post', handler: this.create, middlewares: [
-      {execute: (_req, res, next) => {
-        requireUser(res);
-        next();
-      }},
+      requireAuthenticated,
       new ValidateBodyMiddleware(CreateOfferBodyDto)
     ]
     });
-    this.addRoute({path: '/:offerId', method: 'patch', handler: this.update, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
+    this.addRoute({path: '/:offerId', method: 'patch', handler: this.update, middlewares: [
+      new ValidateObjectIdMiddleware('offerId'),
+      requireAuthenticated,
+      new ValidateBodyMiddleware(UpdateOfferBodyDto)
+    ]});
     this.addRoute({path: '/:offerId', method: 'delete', handler: this.delete, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
   }
 
-  private async index(req: Request<object, unknown, unknown, {limit?: string}>, res: Response): Promise<void> {
-    const limit = req.query.limit === undefined ? undefined : Number(req.query.limit);
+  private async index(req: Request<object, unknown, unknown, {limit?: unknown}>, res: Response): Promise<void> {
+    const rawLimit = req.query.limit;
+    const limit = typeof rawLimit === 'string' && /^\d+$/.test(rawLimit) ? Number(rawLimit) : undefined;
+    if (rawLimit !== undefined && (limit === undefined || !Number.isSafeInteger(limit) || limit < 1)) {
+      throw new HttpError(400, 'Некорректный limit');
+    }
     const offers = await this.offerService.find(limit, currentUser(res)?._id.toString());
     this.ok(res, offers.map(toOfferPreviewRdo));
   }

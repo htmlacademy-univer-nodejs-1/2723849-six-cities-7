@@ -14,6 +14,7 @@ import {
   Matches,
   Max,
   Min,
+  ValidateIf,
   ValidateNested
 } from 'class-validator';
 import {Cities} from '../../../types/city-name.type.js';
@@ -83,7 +84,73 @@ export class CreateOfferBodyDto {
     location!: LocationDto;
 }
 
-export type UpdateOfferBodyDto = Partial<CreateOfferBodyDto>;
+const isProvided = (_object: object, value: unknown): boolean => value !== undefined;
+
+export class UpdateOfferBodyDto {
+  @ValidateIf(isProvided)
+  @IsString()
+  @Length(10, 100)
+    title?: string;
+
+  @ValidateIf(isProvided)
+  @IsString()
+  @Length(20, 1024)
+    description?: string;
+
+  @ValidateIf(isProvided)
+  @IsIn([...Cities])
+    city?: CityName;
+
+  @ValidateIf(isProvided)
+  @Matches(photoReference)
+    previewImage?: string;
+
+  @ValidateIf(isProvided)
+  @IsArray()
+  @ArrayMinSize(6)
+  @ArrayMaxSize(6)
+  @Matches(photoReference, {each: true})
+    images?: string[];
+
+  @ValidateIf(isProvided)
+  @IsBoolean()
+    isPremium?: boolean;
+
+  @ValidateIf(isProvided)
+  @IsIn([...HousingTypes])
+    type?: HousingType;
+
+  @ValidateIf(isProvided)
+  @IsInt()
+  @Min(1)
+  @Max(8)
+    roomsCount?: number;
+
+  @ValidateIf(isProvided)
+  @IsInt()
+  @Min(1)
+  @Max(10)
+    guestsCount?: number;
+
+  @ValidateIf(isProvided)
+  @IsInt()
+  @Min(100)
+  @Max(100000)
+    price?: number;
+
+  @ValidateIf(isProvided)
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayUnique()
+  @IsIn([...AmenitiesTypes], {each: true})
+    amenities?: AmenitiesType[];
+
+  @ValidateIf(isProvided)
+  @IsObject()
+  @ValidateNested()
+  @Type(() => LocationDto)
+    location?: LocationDto;
+}
 
 export function toOfferData(body: UpdateOfferBodyDto): UpdateOfferDto {
   const data: UpdateOfferDto = {};
