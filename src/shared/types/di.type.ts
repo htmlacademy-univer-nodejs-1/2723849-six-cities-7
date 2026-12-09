@@ -17,4 +17,5 @@ export const TYPES = {
   OfferService: Symbol.for('OfferService'),
   UserController: Symbol.for('UserController'),
   ExceptionFilter: Symbol.for('ExceptionFilter'),
+  CommentController: Symbol.for('CommentController'),
 };
