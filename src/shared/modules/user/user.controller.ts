@@ -5,10 +5,11 @@ import {currentUser, requireUser} from '../../libs/rest/auth.js';
 import {HttpError} from '../../libs/rest/http-error.js';
 import {TYPES} from '../../types/di.type.js';
 import type {IUserService} from './user-service.interface.js';
-import type {CreateUserDto} from './dto/create-user.dto.js';
-import type {LoginUserDto} from './dto/login-user.dto.js';
 import {AuthService} from '../auth/auth.service.js';
 import {toUserRdo} from './rdo/user.rdo.js';
+import {ValidateBodyMiddleware} from '../../libs/rest/validate-body.middleware.js';
+import {CreateUserBody} from './dto/create-user-body.js';
+import {LoginUserBodyDto} from './dto/login-user-body.dto.js';
 
 @injectable()
 export class UserController extends Controller {
@@ -17,13 +18,13 @@ export class UserController extends Controller {
     @inject(TYPES.AuthService) private readonly authService: AuthService
   ) {
     super();
-    this.addRoute({path: '/', method: 'post', handler: this.create});
-    this.addRoute({path: '/login', method: 'post', handler: this.login});
+    this.addRoute({path: '/', method: 'post', handler: this.create, middlewares: [new ValidateBodyMiddleware(CreateUserBody)]});
+    this.addRoute({path: '/login', method: 'post', handler: this.login, middlewares: [new ValidateBodyMiddleware(LoginUserBodyDto)]});
     this.addRoute({path: '/login', method: 'get', handler: this.check});
     this.addRoute({path: '/login', method: 'delete', handler: this.logout});
   }
 
-  private async create(req: Request<object, unknown, CreateUserDto>, res: Response): Promise<void> {
+  private async create(req: Request<object, unknown, CreateUserBody>, res: Response): Promise<void> {
     this.requireAnonymous(res);
     if (await this.userService.findByEmail(req.body.email)) {
       throw new HttpError(409, 'Пользователь с таким email уже существует');
@@ -33,7 +34,7 @@ export class UserController extends Controller {
     this.created(res, toUserRdo(user));
   }
 
-  private async login(req: Request<object, unknown, LoginUserDto>, res: Response): Promise<void> {
+  private async login(req: Request<object, unknown, LoginUserBodyDto>, res: Response): Promise<void> {
     this.requireAnonymous(res);
     const user = await this.userService.verifyPassword(req.body.email, req.body.password);
     if (!user) {
