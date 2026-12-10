@@ -5,5 +5,6 @@ export interface IUserService {
   findById(id: string): Promise<UserDocument | null>;
   findByEmail(email: string): Promise<UserDocument | null>;
   create(dto: CreateUserDto): Promise<UserDocument>;
+  updateAvatar(id: string, avatar: string): Promise<UserDocument | null>;
   verifyPassword(email: string, password: string): Promise<UserDocument | null>;
 }
