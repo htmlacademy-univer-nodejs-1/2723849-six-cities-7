@@ -11,7 +11,10 @@ import {CityController} from './shared/modules/city/city.controller.js';
 import {FavouriteController} from './shared/modules/favourites/favourite.controller.js';
 import {AuthService} from './shared/modules/auth/auth.service.js';
 import {HttpError} from './shared/libs/rest/http-error.js';
+import {errorHandler} from './shared/libs/rest/error-handler.js';
 import {IExceptionFilter} from './shared/libs/rest/exception-filter.interface.js';
+import {CommentController} from './shared/modules/comment/comment.controller.js';
+import {resolve as resolvePath} from 'node:path';
 
 @injectable()
 export class Application {
@@ -27,7 +30,8 @@ export class Application {
     @inject(TYPES.CityController) private readonly cityController: CityController,
     @inject(TYPES.FavouriteController) private readonly favouriteController: FavouriteController,
     @inject(TYPES.AuthService) private readonly authService: AuthService,
-    @inject(TYPES.ExceptionFilter) private readonly exceptionFilter: IExceptionFilter
+    @inject(TYPES.ExceptionFilter) private readonly exceptionFilter?: IExceptionFilter,
+    @inject(TYPES.CommentController) private readonly commentController?: CommentController,
   ) {}
 
   public async init(uri?: string): Promise<void> {
@@ -55,6 +59,9 @@ export class Application {
   }
 
   public initMiddleware(): void {
+    const uploadDirectory = resolvePath(this.config.get('uploadDirectory') || 'uploads');
+    this.expressApp.locals.uploadDirectory = uploadDirectory;
+    this.expressApp.use('/uploads', express.static(uploadDirectory, {index: false}));
     this.expressApp.use(express.json());
     this.expressApp.use(async (req, res, next) => {
       const header = req.get('Authorization');
@@ -79,11 +86,14 @@ export class Application {
     this.expressApp.use('/offers', this.offerController.router);
     this.expressApp.use('/cities', this.cityController.router);
     this.expressApp.use('/favorites', this.favouriteController.router);
+    if (this.commentController) {
+      this.expressApp.use('/offers', this.commentController.router);
+    }
   }
 
   private initExceptionFilters(): void {
     this.expressApp.use(
-      this.exceptionFilter.catch.bind(this.exceptionFilter)
+      this.exceptionFilter?.catch.bind(this.exceptionFilter) ?? errorHandler
     );
   }
 

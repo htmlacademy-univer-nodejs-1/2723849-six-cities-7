@@ -33,6 +33,7 @@ import {OfferService} from './shared/modules/offer/offer.service.js';
 import {UserController} from './shared/modules/user/user.controller.js';
 import {IExceptionFilter} from './shared/libs/rest/exception-filter.interface.js';
 import {ExceptionFilter} from './shared/libs/rest/exception-filter.js';
+import {CommentController} from './shared/modules/comment/comment.controller.js';
 
 export const container = new Container();
 container.bind<ILogger>(TYPES.Logger).to(PinoLogger).inSingletonScope();
@@ -60,3 +61,4 @@ container.bind<FavouriteController>(TYPES.FavouriteController).to(FavouriteContr
 container.bind<AuthService>(TYPES.AuthService).to(AuthService).inSingletonScope();
 container.bind<Model<SessionEntity>>(TYPES.SessionModel).toConstantValue(SessionModel);
 container.bind<IExceptionFilter>(TYPES.ExceptionFilter).to(ExceptionFilter).inSingletonScope();
+container.bind<CommentController>(TYPES.CommentController).to(CommentController).inSingletonScope();

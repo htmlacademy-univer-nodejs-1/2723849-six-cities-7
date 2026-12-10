@@ -47,7 +47,12 @@ export const config = convict({
     },
     default: '',
     nullable: false
-  }
+  },
+  uploadDirectory: {
+    env: 'UPLOAD_DIR',
+    format: String,
+    default: 'uploads'
+  },
 });
 
 export type AppConfig = typeof config;
