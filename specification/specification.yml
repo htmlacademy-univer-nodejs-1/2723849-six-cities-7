@@ -54,6 +54,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
 
+        '413':
+          $ref: '#/components/responses/JsonTooLarge'
+
     get:
       operationId: getOffers
       summary: Получить список предложений
@@ -69,6 +72,7 @@ paths:
           schema:
             type: integer
             minimum: 1
+            maximum: 9007199254740991
             default: 60
 
       responses:
@@ -87,6 +91,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
 
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+
   /offers/{offerId}:
     get:
       operationId: getOffer
@@ -101,6 +108,7 @@ paths:
           description: Идентификатор предложения
           schema:
             type: string
+            pattern: '^[0-9a-fA-F]{24}$'
 
       responses:
         '200':
@@ -116,6 +124,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '400':
+          $ref: '#/components/responses/InvalidOfferId'
+
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+
     patch:
       operationId: updateOffer
       summary: Редактировать предложение
@@ -131,6 +146,7 @@ paths:
           description: Идентификатор предложения
           schema:
             type: string
+            pattern: '^[0-9a-fA-F]{24}$'
 
       requestBody:
         required: true
@@ -174,6 +190,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '413':
+          $ref: '#/components/responses/JsonTooLarge'
+
     delete:
       operationId: deleteOffer
       summary: Удалить предложение
@@ -189,6 +209,7 @@ paths:
           description: Идентификатор предложения
           schema:
             type: string
+            pattern: '^[0-9a-fA-F]{24}$'
 
       responses:
         '204':
@@ -214,6 +235,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '400':
+          $ref: '#/components/responses/InvalidOfferId'
+
   /offers/{offerId}/comments:
     get:
       operationId: getOfferComments
@@ -229,6 +254,7 @@ paths:
           description: Идентификатор предложения
           schema:
             type: string
+            pattern: '^[0-9a-fA-F]{24}$'
 
       responses:
         '200':
@@ -247,6 +273,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '400':
+          $ref: '#/components/responses/InvalidOfferId'
+
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+
     post:
       operationId: createComment
       summary: Добавить комментарий к предложению
@@ -262,6 +295,7 @@ paths:
           description: Идентификатор предложения
           schema:
             type: string
+            pattern: '^[0-9a-fA-F]{24}$'
 
       requestBody:
         required: true
@@ -298,6 +332,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '413':
+          $ref: '#/components/responses/JsonTooLarge'
+
   /users:
     post:
       operationId: createUser
@@ -340,6 +378,69 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '413':
+          $ref: '#/components/responses/JsonTooLarge'
+
+  /users/avatar:
+    post:
+      operationId: uploadUserAvatar
+      summary: Загрузить аватар текущего пользователя
+      tags:
+        - users
+      security:
+        - bearerAuth: []
+
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - avatar
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: Изображение JPG или PNG размером до 2 МБ
+
+      responses:
+        '200':
+          description: Аватар загружен, возвращён обновлённый профиль
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+        '400':
+          description: Файл отсутствует или имеет неподдерживаемый формат
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+        '401':
+          description: Пользователь не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+        '404':
+          description: Пользователь не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+        '413':
+          description: Файл превышает ограничение размера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
   /users/login:
     post:
       operationId: loginUser
@@ -375,6 +476,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '403':
+          description: Вход доступен только неавторизованным пользователям
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+        '413':
+          $ref: '#/components/responses/JsonTooLarge'
+
     get:
       operationId: checkUserAuth
       summary: Проверить авторизацию пользователя
@@ -400,13 +512,14 @@ paths:
     delete:
       operationId: logoutUser
       summary: Завершить текущую сессию
+      description: Отзывает JWT из заголовка Authorization
       tags:
         - users
       security:
         - bearerAuth: []
       responses:
         '204':
-          description: Сессия завершена
+          description: Токен отозван
         '401':
           description: Пользователь не авторизован
 
@@ -450,6 +563,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+
   /favorites:
     get:
       operationId: getFavoriteOffers
@@ -492,6 +609,7 @@ paths:
           description: Идентификатор предложения
           schema:
             type: string
+            pattern: '^[0-9a-fA-F]{24}$'
 
       responses:
         '204':
@@ -518,6 +636,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
 
+        '400':
+          $ref: '#/components/responses/InvalidOfferId'
+
     delete:
       operationId: removeOfferFromFavorites
       summary: Удалить предложение из избранного
@@ -533,6 +654,7 @@ paths:
           description: Идентификатор предложения
           schema:
             type: string
+            pattern: '^[0-9a-fA-F]{24}$'
 
       responses:
         '204':
@@ -552,17 +674,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
 
+        '400':
+          $ref: '#/components/responses/InvalidOfferId'
 
 components:
+  responses:
+    InvalidOfferId:
+      description: Некорректный идентификатор предложения
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    InvalidToken:
+      description: Передан недействительный токен
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    JsonTooLarge:
+      description: Превышен допустимый размер тела запроса
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
-      bearerFormat: opaque-session-token
+      bearerFormat: JWT
 
   schemas:
     CreateOffer:
       type: object
+      description: Автор определяется по JWT. Рейтинг и число комментариев устанавливаются сервером.
       required:
         - title
         - description
@@ -578,6 +723,11 @@ components:
         - location
 
       properties:
+        createdAt:
+          type: string
+          format: date-time
+          description: Дата публикации. Если поле пропущено, сервер использует текущее время.
+
         title:
           type: string
           minLength: 10
@@ -600,7 +750,7 @@ components:
 
         previewImage:
           type: string
-          format: uri
+          format: uri-reference
 
         images:
           type: array
@@ -608,7 +758,7 @@ components:
           maxItems: 6
           items:
             type: string
-            format: uri
+            format: uri-reference
 
         isPremium:
           type: boolean
@@ -693,7 +843,6 @@ components:
             createdAt:
               type: string
               format: date-time
-              readOnly: true
 
             isFavorite:
               type: boolean
@@ -744,7 +893,7 @@ components:
 
         avatar:
           type: string
-          format: uri
+          format: uri-reference
 
     OfferPreview:
       type: object
@@ -802,7 +951,7 @@ components:
 
         previewImage:
           type: string
-          format: uri
+          format: uri-reference
 
         isPremium:
           type: boolean
@@ -819,6 +968,10 @@ components:
     UpdateOffer:
       type: object
       properties:
+        createdAt:
+          type: string
+          format: date-time
+
         title:
           type: string
           minLength: 10
@@ -841,7 +994,7 @@ components:
 
         previewImage:
           type: string
-          format: uri
+          format: uri-reference
 
         images:
           type: array
@@ -849,7 +1002,7 @@ components:
           maxItems: 6
           items:
             type: string
-            format: uri
+            format: uri-reference
 
         isPremium:
           type: boolean
@@ -998,8 +1151,7 @@ components:
       properties:
         token:
           type: string
-          description: Токен авторизации
-          example: 'opaque-session-token'
+          description: Подписанный JWT для заголовка Authorization
     ApiError:
       type: object
       required:

@@ -1,0 +1,18 @@
+@baseUrl = http://localhost:3000
+@token = YOUR_TOKEN
+
+### Загрузить аватар
+# @name uploadAvatar
+POST {{baseUrl}}/users/avatar
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=avatar-boundary
+
+--avatar-boundary
+Content-Disposition: form-data; name="avatar"; filename="avatar.png"
+Content-Type: image/png
+
+< ./uploads/avatar.png
+--avatar-boundary--
+
+### Скачать загруженный аватар
+GET {{baseUrl}}{{uploadAvatar.response.body.$.avatar}}

@@ -7,13 +7,17 @@ import {TYPES} from '../../shared/types/di.type.js';
 import {IUserService} from '../../shared/modules/user/user-service.interface.js';
 import {IOfferService} from '../../shared/modules/offer/offer-service.interface.js';
 import {parseOffer} from '../../shared/helpers/offer.js';
+import type {IDatabaseClient} from '../../shared/database-client/database-client.interface.js';
+import type {AppConfig} from '../../shared/config/config.js';
 
 @injectable()
 export class ImportCommand implements ICommand {
   constructor(@inject(TYPES.Logger) private readonly logger: ILogger,
               @inject(TSVFileReader) private readonly reader: TSVFileReader,
               @inject(TYPES.OfferService) private readonly offerService: IOfferService,
-              @inject(TYPES.UserService) private readonly userService: IUserService
+              @inject(TYPES.UserService) private readonly userService: IUserService,
+              @inject(TYPES.DatabaseClient) private readonly databaseClient: IDatabaseClient,
+              @inject(TYPES.Config) private readonly config: AppConfig
   ) {
   }
 
@@ -25,27 +29,47 @@ export class ImportCommand implements ICommand {
     if (!filename.endsWith('.tsv')) {
       throw new Error(chalk.red('Expected tsv file'));
     }
+    if (!this.config.get('salt').trim()) {
+      throw new Error('SALT должен быть непустой строкой');
+    }
+
+    await this.databaseClient.connect();
+    try {
+      await this.importOffers(filename);
+    } finally {
+      await this.databaseClient.disconnect();
+    }
+  }
+
+  private async importOffers(filename: string): Promise<void> {
     let count = 0;
 
     for await (const fields of this.reader.read(filename)) {
-      const offer = parseOffer(fields);
+      let offer: ReturnType<typeof parseOffer>;
+      try {
+        offer = parseOffer(fields);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        throw new Error(`Запись TSV №${count + 1}: ${message}`);
+      }
 
-      let author = await this.userService.findByEmail(offer.author.email);
+      const {author: authorData, rating, ...offerData} = offer;
+      let author = await this.userService.findByEmail(authorData.email);
 
       if (!author) {
         author = await this.userService.create({
-          name: offer.author.name,
-          email: offer.author.email,
-          avatar: offer.author.avatar,
-          password: offer.author.password,
-          userType: offer.author.type === 'Pro' ? 'pro' : 'regular'
+          name: authorData.name,
+          email: authorData.email,
+          avatar: authorData.avatar,
+          password: authorData.password,
+          userType: authorData.type === 'Pro' ? 'pro' : 'regular'
         });
       }
 
       await this.offerService.create({
-        ...offer,
+        ...offerData,
         author: author._id
-      });
+      }, rating);
 
       count++;
     }

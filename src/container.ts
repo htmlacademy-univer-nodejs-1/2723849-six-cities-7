@@ -1,5 +1,4 @@
 import {SessionModel, SessionEntity} from './shared/modules/auth/session.model.js';
-import {AuthService} from './shared/modules/auth/auth.service.js';
 import {FavouriteController} from './shared/modules/favourites/favourite.controller.js';
 import {CityController} from './shared/modules/city/city.controller.js';
 import {OfferController} from './shared/modules/offer/offer.controller.js';
@@ -33,6 +32,8 @@ import {OfferService} from './shared/modules/offer/offer.service.js';
 import {UserController} from './shared/modules/user/user.controller.js';
 import {IExceptionFilter} from './shared/libs/rest/exception-filter.interface.js';
 import {ExceptionFilter} from './shared/libs/rest/exception-filter.js';
+import {CommentController} from './shared/modules/comment/comment.controller.js';
+import {JwtAuthService} from './shared/modules/auth/jwt-auth.service.js';
 
 export const container = new Container();
 container.bind<ILogger>(TYPES.Logger).to(PinoLogger).inSingletonScope();
@@ -57,6 +58,7 @@ container.bind<UserController>(TYPES.UserController).to(UserController).inSingle
 container.bind<OfferController>(TYPES.OfferController).to(OfferController).inSingletonScope();
 container.bind<CityController>(TYPES.CityController).to(CityController).inSingletonScope();
 container.bind<FavouriteController>(TYPES.FavouriteController).to(FavouriteController).inSingletonScope();
-container.bind<AuthService>(TYPES.AuthService).to(AuthService).inSingletonScope();
 container.bind<Model<SessionEntity>>(TYPES.SessionModel).toConstantValue(SessionModel);
 container.bind<IExceptionFilter>(TYPES.ExceptionFilter).to(ExceptionFilter).inSingletonScope();
+container.bind<CommentController>(TYPES.CommentController).to(CommentController).inSingletonScope();
+container.bind<JwtAuthService>(TYPES.AuthService).to(JwtAuthService).inSingletonScope();

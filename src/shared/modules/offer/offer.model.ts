@@ -1,6 +1,8 @@
 import {model, Schema} from 'mongoose';
 import type { InferSchemaType, HydratedDocument } from 'mongoose';
 
+export const DEFAULT_OFFER_RATING = 5;
+
 const offerSchema = new Schema({
   title: String,
   description: String,
@@ -9,7 +11,7 @@ const offerSchema = new Schema({
   previewImage: String,
   housingImages: [String],
   isPremium: Boolean,
-  rating: {type: Number, default: 0},
+  rating: {type: Number, default: DEFAULT_OFFER_RATING},
   housingType: String,
   roomCount: Number,
   guestCount: Number,
