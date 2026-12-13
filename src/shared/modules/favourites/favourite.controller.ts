@@ -24,7 +24,7 @@ export class FavouriteController extends Controller {
       requireAuthenticated,
       new DocumentExistsMiddleware((req) => req.params.offerId, (id) => this.offerService.findById(id), 'Предложение не найдено')
     ]});
-    this.addRoute({path: '/:offerId', method: 'delete', handler: this.delete, middlewares: [new ValidateObjectIdMiddleware('offerId')]});
+    this.addRoute({path: '/:offerId', method: 'delete', handler: this.delete, middlewares: [new ValidateObjectIdMiddleware('offerId'), requireAuthenticated]});
   }
 
   private async index(_req: Request, res: Response): Promise<void> {
