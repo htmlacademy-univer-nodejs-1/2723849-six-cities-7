@@ -2,6 +2,7 @@ import {inject, injectable} from 'inversify';
 import type {Model} from 'mongoose';
 import type {IOfferService, OfferView} from './offer-service.interface.js';
 import type {OfferEntity, OfferDocument} from './offer.model.js';
+import {DEFAULT_OFFER_RATING} from './offer.model.js';
 import type {CommentEntity} from '../comment/comment.model.js';
 import type {FavouriteEntity} from '../favourites/favourite.model.js';
 import type {CreateOfferDto} from './dto/create-offer.dto.js';
@@ -37,7 +38,7 @@ export class OfferService implements IOfferService {
   }
 
   create(dto: CreateOfferDto): Promise<OfferDocument> {
-    return this.offerModel.create({...dto, rating: 0, commentCount: 0});
+    return this.offerModel.create({...dto, rating: DEFAULT_OFFER_RATING, commentCount: 0});
   }
 
   update(id: string, dto: UpdateOfferDto, authorId: string): Promise<OfferDocument | null> {
