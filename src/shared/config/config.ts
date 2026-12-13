@@ -53,6 +53,15 @@ export const config = convict({
     format: String,
     default: 'uploads'
   },
+  jwtSecret: {
+    env: 'JWT_SECRET',
+    default: '',
+    format: (value: unknown) => {
+      if (typeof value !== 'string' || !/^[0-9a-f]{64}$/i.test(value)) {
+        throw new Error('JWT_SECRET должен содержать 64 шестнадцатеричных символа');
+      }
+    }
+  }
 });
 
 export type AppConfig = typeof config;

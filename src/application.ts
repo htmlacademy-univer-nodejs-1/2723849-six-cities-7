@@ -9,12 +9,12 @@ import {UserController} from './shared/modules/user/user.controller.js';
 import {OfferController} from './shared/modules/offer/offer.controller.js';
 import {CityController} from './shared/modules/city/city.controller.js';
 import {FavouriteController} from './shared/modules/favourites/favourite.controller.js';
-import {AuthService} from './shared/modules/auth/auth.service.js';
 import {HttpError} from './shared/libs/rest/http-error.js';
 import {errorHandler} from './shared/libs/rest/error-handler.js';
 import {IExceptionFilter} from './shared/libs/rest/exception-filter.interface.js';
 import {CommentController} from './shared/modules/comment/comment.controller.js';
 import {resolve as resolvePath} from 'node:path';
+import {JwtAuthService} from './shared/modules/auth/jwt-auth.service.js';
 
 @injectable()
 export class Application {
@@ -29,7 +29,7 @@ export class Application {
     @inject(TYPES.OfferController) private readonly offerController: OfferController,
     @inject(TYPES.CityController) private readonly cityController: CityController,
     @inject(TYPES.FavouriteController) private readonly favouriteController: FavouriteController,
-    @inject(TYPES.AuthService) private readonly authService: AuthService,
+    @inject(TYPES.AuthService) private readonly authService: JwtAuthService,
     @inject(TYPES.ExceptionFilter) private readonly exceptionFilter?: IExceptionFilter,
     @inject(TYPES.CommentController) private readonly commentController?: CommentController,
   ) {}
