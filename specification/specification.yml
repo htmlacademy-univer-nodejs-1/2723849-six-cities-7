@@ -477,6 +477,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
 
+        '403':
+          description: Вход доступен только неавторизованным пользователям
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
         '413':
           $ref: '#/components/responses/JsonTooLarge'
 
