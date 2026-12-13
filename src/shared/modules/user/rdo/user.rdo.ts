@@ -17,6 +17,8 @@ export function toUserRdo(user: UserEntity & {_id: Types.ObjectId}): UserRdo {
     userType: user.type === 'pro' || user.type === 'Pro'
       ? 'pro'
       : 'regular',
-    avatar: user.avatar ?? 'default-avatar.png'
+    avatar: user.avatar && user.avatar !== 'default-avatar.png'
+      ? user.avatar
+      : '/static/default-avatar.png'
   };
 }

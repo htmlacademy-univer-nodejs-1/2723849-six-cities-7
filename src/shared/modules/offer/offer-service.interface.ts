@@ -11,7 +11,7 @@ export interface IOfferService {
   findById(id: string, userId?: string): Promise<OfferView | null>;
   find(limit?: number, userId?: string): Promise<OfferView[]>;
   findPremium(city: CityName, userId?: string): Promise<OfferView[]>;
-  create(dto: CreateOfferDto): Promise<OfferDocument>;
+  create(dto: CreateOfferDto, initialRating?: number): Promise<OfferDocument>;
   update(id: string, dto: UpdateOfferDto, authorId: string): Promise<OfferDocument | null>;
   delete(id: string, authorId: string): Promise<OfferDocument | null>;
   updateStatistics(id: string, dto: UpdateOfferStatisticsDto): Promise<OfferDocument | null>;

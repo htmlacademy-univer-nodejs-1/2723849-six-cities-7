@@ -8,6 +8,7 @@ import {
   IsDefined,
   IsIn,
   IsInt,
+  IsISO8601,
   IsObject,
   IsString,
   Length,
@@ -28,8 +29,15 @@ import {LocationDto} from './location.dto.js';
 import type {UpdateOfferDto} from './update-offer.dto.js';
 
 const photoReference = /^(?:https?:\/\/[^\s/?#]+(?:[/?#]\S*)?|\/?[^\s:/?#]+(?:\/[^\s:/?#]+)*(?:[?#]\S*)?)$/i;
+const publicationTime = /T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+const isProvided = (_object: object, value: unknown): boolean => value !== undefined;
 
 export class CreateOfferBodyDto {
+  @ValidateIf(isProvided)
+  @IsISO8601({strict: true, strictSeparator: true})
+  @Matches(publicationTime)
+    createdAt?: string;
+
   @IsString()
   @Length(10, 100)
     title!: string;
@@ -84,9 +92,12 @@ export class CreateOfferBodyDto {
     location!: LocationDto;
 }
 
-const isProvided = (_object: object, value: unknown): boolean => value !== undefined;
-
 export class UpdateOfferBodyDto {
+  @ValidateIf(isProvided)
+  @IsISO8601({strict: true, strictSeparator: true})
+  @Matches(publicationTime)
+    createdAt?: string;
+
   @ValidateIf(isProvided)
   @IsString()
   @Length(10, 100)
@@ -154,6 +165,9 @@ export class UpdateOfferBodyDto {
 
 export function toOfferData(body: UpdateOfferBodyDto): UpdateOfferDto {
   const data: UpdateOfferDto = {};
+  if (body.createdAt !== undefined) {
+    data.date = new Date(body.createdAt);
+  }
   if (body.title !== undefined) {
     data.title = body.title;
   }
@@ -195,6 +209,7 @@ export function toOfferData(body: UpdateOfferBodyDto): UpdateOfferDto {
 
 export function toCreateOfferData(body: CreateOfferBodyDto, author: CreateOfferDto['author']): CreateOfferDto {
   return {
+    ...(body.createdAt === undefined ? {} : {date: new Date(body.createdAt)}),
     title: body.title,
     description: body.description,
     city: body.city,

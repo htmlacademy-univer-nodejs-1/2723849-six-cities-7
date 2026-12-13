@@ -1,7 +1,7 @@
 import {ICommand} from './command.interface.js';
 import axios from 'axios';
 import {MockServerDataType} from '../../shared/types/mock-server-data.type.js';
-import {createOffer, offerToTSV} from '../../shared/helpers/offer.js';
+import {createOffer, offerToTSV, parseOffer} from '../../shared/helpers/offer.js';
 import {createWriteStream} from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import chalk from 'chalk';
@@ -50,6 +50,8 @@ export class GenerateCommand implements ICommand {
 
 function* generateRows(data: MockServerDataType, count: number) {
   for (let i = 0; i < count; i++) {
-    yield `${offerToTSV(createOffer(data))}\n`;
+    const row = offerToTSV(createOffer(data));
+    parseOffer(row.split('\t'));
+    yield `${row}\n`;
   }
 }

@@ -37,8 +37,8 @@ export class OfferService implements IOfferService {
     return this.withFavourites(offers, userId);
   }
 
-  create(dto: CreateOfferDto): Promise<OfferDocument> {
-    return this.offerModel.create({...dto, rating: DEFAULT_OFFER_RATING, commentCount: 0});
+  create(dto: CreateOfferDto, initialRating = DEFAULT_OFFER_RATING): Promise<OfferDocument> {
+    return this.offerModel.create({...dto, rating: initialRating, commentCount: 0});
   }
 
   update(id: string, dto: UpdateOfferDto, authorId: string): Promise<OfferDocument | null> {

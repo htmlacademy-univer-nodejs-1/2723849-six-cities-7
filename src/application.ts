@@ -62,6 +62,7 @@ export class Application {
     const uploadDirectory = resolvePath(this.config.get('uploadDirectory') || 'uploads');
     this.expressApp.locals.uploadDirectory = uploadDirectory;
     this.expressApp.use('/uploads', express.static(uploadDirectory, {index: false}));
+    this.expressApp.use('/static', express.static(resolvePath('public'), {index: false}));
     this.expressApp.use(express.json());
     this.expressApp.use(async (req, res, next) => {
       const header = req.get('Authorization');

@@ -54,6 +54,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
 
+        '413':
+          $ref: '#/components/responses/JsonTooLarge'
+
     get:
       operationId: getOffers
       summary: Получить список предложений
@@ -69,6 +72,7 @@ paths:
           schema:
             type: integer
             minimum: 1
+            maximum: 9007199254740991
             default: 60
 
       responses:
@@ -87,6 +91,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
 
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+
   /offers/{offerId}:
     get:
       operationId: getOffer
@@ -101,6 +108,7 @@ paths:
           description: Идентификатор предложения
           schema:
             type: string
+            pattern: '^[0-9a-fA-F]{24}$'
 
       responses:
         '200':
@@ -116,6 +124,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '400':
+          $ref: '#/components/responses/InvalidOfferId'
+
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+
     patch:
       operationId: updateOffer
       summary: Редактировать предложение
@@ -131,6 +146,7 @@ paths:
           description: Идентификатор предложения
           schema:
             type: string
+            pattern: '^[0-9a-fA-F]{24}$'
 
       requestBody:
         required: true
@@ -174,6 +190,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '413':
+          $ref: '#/components/responses/JsonTooLarge'
+
     delete:
       operationId: deleteOffer
       summary: Удалить предложение
@@ -189,6 +209,7 @@ paths:
           description: Идентификатор предложения
           schema:
             type: string
+            pattern: '^[0-9a-fA-F]{24}$'
 
       responses:
         '204':
@@ -214,6 +235,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '400':
+          $ref: '#/components/responses/InvalidOfferId'
+
   /offers/{offerId}/comments:
     get:
       operationId: getOfferComments
@@ -229,6 +254,7 @@ paths:
           description: Идентификатор предложения
           schema:
             type: string
+            pattern: '^[0-9a-fA-F]{24}$'
 
       responses:
         '200':
@@ -247,6 +273,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '400':
+          $ref: '#/components/responses/InvalidOfferId'
+
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+
     post:
       operationId: createComment
       summary: Добавить комментарий к предложению
@@ -262,6 +295,7 @@ paths:
           description: Идентификатор предложения
           schema:
             type: string
+            pattern: '^[0-9a-fA-F]{24}$'
 
       requestBody:
         required: true
@@ -298,6 +332,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '413':
+          $ref: '#/components/responses/JsonTooLarge'
+
   /users:
     post:
       operationId: createUser
@@ -340,6 +378,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '413':
+          $ref: '#/components/responses/JsonTooLarge'
+
   /users/avatar:
     post:
       operationId: uploadUserAvatar
@@ -434,6 +476,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '413':
+          $ref: '#/components/responses/JsonTooLarge'
+
     get:
       operationId: checkUserAuth
       summary: Проверить авторизацию пользователя
@@ -510,6 +556,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+
   /favorites:
     get:
       operationId: getFavoriteOffers
@@ -552,6 +602,7 @@ paths:
           description: Идентификатор предложения
           schema:
             type: string
+            pattern: '^[0-9a-fA-F]{24}$'
 
       responses:
         '204':
@@ -578,6 +629,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
 
+        '400':
+          $ref: '#/components/responses/InvalidOfferId'
+
     delete:
       operationId: removeOfferFromFavorites
       summary: Удалить предложение из избранного
@@ -593,6 +647,7 @@ paths:
           description: Идентификатор предложения
           schema:
             type: string
+            pattern: '^[0-9a-fA-F]{24}$'
 
       responses:
         '204':
@@ -612,8 +667,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
 
+        '400':
+          $ref: '#/components/responses/InvalidOfferId'
 
 components:
+  responses:
+    InvalidOfferId:
+      description: Некорректный идентификатор предложения
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    InvalidToken:
+      description: Передан недействительный токен
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    JsonTooLarge:
+      description: Превышен допустимый размер тела запроса
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+
   securitySchemes:
     bearerAuth:
       type: http
@@ -623,6 +700,7 @@ components:
   schemas:
     CreateOffer:
       type: object
+      description: Автор определяется по JWT. Рейтинг и число комментариев устанавливаются сервером.
       required:
         - title
         - description
@@ -638,6 +716,11 @@ components:
         - location
 
       properties:
+        createdAt:
+          type: string
+          format: date-time
+          description: Дата публикации. Если поле пропущено, сервер использует текущее время.
+
         title:
           type: string
           minLength: 10
@@ -660,7 +743,7 @@ components:
 
         previewImage:
           type: string
-          format: uri
+          format: uri-reference
 
         images:
           type: array
@@ -668,7 +751,7 @@ components:
           maxItems: 6
           items:
             type: string
-            format: uri
+            format: uri-reference
 
         isPremium:
           type: boolean
@@ -753,7 +836,6 @@ components:
             createdAt:
               type: string
               format: date-time
-              readOnly: true
 
             isFavorite:
               type: boolean
@@ -862,7 +944,7 @@ components:
 
         previewImage:
           type: string
-          format: uri
+          format: uri-reference
 
         isPremium:
           type: boolean
@@ -879,6 +961,10 @@ components:
     UpdateOffer:
       type: object
       properties:
+        createdAt:
+          type: string
+          format: date-time
+
         title:
           type: string
           minLength: 10
@@ -901,7 +987,7 @@ components:
 
         previewImage:
           type: string
-          format: uri
+          format: uri-reference
 
         images:
           type: array
@@ -909,7 +995,7 @@ components:
           maxItems: 6
           items:
             type: string
-            format: uri
+            format: uri-reference
 
         isPremium:
           type: boolean
