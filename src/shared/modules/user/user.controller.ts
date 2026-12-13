@@ -23,7 +23,8 @@ export class UserController extends Controller {
     super();
     this.addRoute({path: '/', method: 'post', handler: this.create, middlewares: [new ValidateBodyMiddleware(CreateUserBody)]});
     this.addRoute({path: '/login', method: 'post', handler: this.login, middlewares: [new ValidateBodyMiddleware(LoginUserBodyDto)]});
-    this.addRoute({path: '/login', method: 'get', handler: this.check});
+    this.addRoute({path: '/login', method: 'get', handler: this.check, middlewares: [requireAuthenticated]});
+    this.addRoute({path: '/login', method: 'delete', handler: this.logout, middlewares: [requireAuthenticated]});
     this.addRoute({path: '/avatar', method: 'post', handler: this.uploadAvatar, middlewares: [
       requireAuthenticated,
       new UploadAvatarMiddleware()
@@ -51,6 +52,11 @@ export class UserController extends Controller {
 
   private async check(_req: Request, res: Response): Promise<void> {
     this.ok(res, toUserRdo(requireUser(res)));
+  }
+
+  private async logout(_req: Request, res: Response): Promise<void> {
+    await this.authService.revoke(res.locals.token);
+    this.noContent(res);
   }
 
   private async uploadAvatar(req: Request, res: Response): Promise<void> {

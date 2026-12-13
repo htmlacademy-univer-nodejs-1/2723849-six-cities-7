@@ -18,7 +18,7 @@ export class FavouriteController extends Controller {
     @inject(TYPES.OfferService) private readonly offerService: IOfferService
   ) {
     super();
-    this.addRoute({path: '/', method: 'get', handler: this.index});
+    this.addRoute({path: '/', method: 'get', handler: this.index, middlewares: [requireAuthenticated]});
     this.addRoute({path: '/:offerId', method: 'post', handler: this.create, middlewares: [
       new ValidateObjectIdMiddleware('offerId'),
       requireAuthenticated,

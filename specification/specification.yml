@@ -459,13 +459,14 @@ paths:
     delete:
       operationId: logoutUser
       summary: Завершить текущую сессию
+      description: Отзывает JWT из заголовка Authorization
       tags:
         - users
       security:
         - bearerAuth: []
       responses:
         '204':
-          description: Сессия завершена
+          description: Токен отозван
         '401':
           description: Пользователь не авторизован
 
@@ -617,7 +618,7 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
-      bearerFormat: opaque-session-token
+      bearerFormat: JWT
 
   schemas:
     CreateOffer:
@@ -1057,8 +1058,7 @@ components:
       properties:
         token:
           type: string
-          description: Токен авторизации
-          example: 'opaque-session-token'
+          description: Подписанный JWT для заголовка Authorization
     ApiError:
       type: object
       required:

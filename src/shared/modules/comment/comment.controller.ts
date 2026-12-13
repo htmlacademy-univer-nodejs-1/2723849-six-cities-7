@@ -10,7 +10,7 @@ import {toCommentRdo} from './rdo/comment.rdo.js';
 import {ValidateObjectIdMiddleware} from '../../libs/rest/validate-object-id.js';
 import {CreateCommentBodyDto} from './dto/create-comment-body.dto.js';
 import {ValidateBodyMiddleware} from '../../libs/rest/validate-body.middleware.js';
-import {requireUser} from '../../libs/rest/auth.js';
+import {requireAuthenticated, requireUser} from '../../libs/rest/auth.js';
 
 @injectable()
 export class CommentController extends Controller{
@@ -24,6 +24,7 @@ export class CommentController extends Controller{
       new DocumentExistsMiddleware((req) => req.params.offerId, (id) => this.offerService.findById(id), 'Offer not found')
     ]});
     this.addRoute({path: '/:offerId/comments', method: 'post', handler: this.create, middlewares: [
+      requireAuthenticated,
       offerId,
       new ValidateBodyMiddleware(CreateCommentBodyDto),
       new DocumentExistsMiddleware((req) => req.params.offerId, (id) => this.offerService.findById(id), 'Предложение не найдено'),
