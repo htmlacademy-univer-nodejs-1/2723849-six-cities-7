@@ -8,23 +8,23 @@ import {UploadAvatarMiddleware} from '../../libs/rest/upload-avatar.middleware.j
 import {TYPES} from '../../types/di.type.js';
 import type {IUserService} from './user-service.interface.js';
 import type {UserDocument} from './user.model.js';
-import {AuthService} from '../auth/auth.service.js';
 import {toUserRdo} from './rdo/user.rdo.js';
 import {ValidateBodyMiddleware} from '../../libs/rest/validate-body.middleware.js';
 import {CreateUserBody} from './dto/create-user-body.js';
 import {LoginUserBodyDto} from './dto/login-user-body.dto.js';
+import {JwtAuthService} from '../auth/jwt-auth.service.js';
 
 @injectable()
 export class UserController extends Controller {
   constructor(
     @inject(TYPES.UserService) private readonly userService: IUserService,
-    @inject(TYPES.AuthService) private readonly authService: AuthService
+    @inject(TYPES.AuthService) private readonly authService: JwtAuthService
   ) {
     super();
     this.addRoute({path: '/', method: 'post', handler: this.create, middlewares: [new ValidateBodyMiddleware(CreateUserBody)]});
     this.addRoute({path: '/login', method: 'post', handler: this.login, middlewares: [new ValidateBodyMiddleware(LoginUserBodyDto)]});
-    this.addRoute({path: '/login', method: 'get', handler: this.check});
-    this.addRoute({path: '/login', method: 'delete', handler: this.logout});
+    this.addRoute({path: '/login', method: 'get', handler: this.check, middlewares: [requireAuthenticated]});
+    this.addRoute({path: '/login', method: 'delete', handler: this.logout, middlewares: [requireAuthenticated]});
     this.addRoute({path: '/avatar', method: 'post', handler: this.uploadAvatar, middlewares: [
       requireAuthenticated,
       new UploadAvatarMiddleware()
@@ -55,7 +55,6 @@ export class UserController extends Controller {
   }
 
   private async logout(_req: Request, res: Response): Promise<void> {
-    requireUser(res);
     await this.authService.revoke(res.locals.token);
     this.noContent(res);
   }

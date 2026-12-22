@@ -97,9 +97,11 @@ npm run cli:pretty
 
 ## Авторизация API
 
-После `POST /users/login` передавайте полученный токен в заголовке `Authorization: Bearer <token>`. Токены сессий хранятся в MongoDB в виде хеша. `DELETE /users/login` завершает сессию.
+После `POST /users/login` передавайте полученный JWT в заголовке `Authorization: Bearer <token>`. Сервер хранит хеш каждого выданного токена и срок его действия в MongoDB. `DELETE /users/login` отзывает переданный токен, после чего запросы с ним получают `401`.
 
 `AUTH_TOKEN_TTL=86400` — срок действия токена в секундах; необязательная переменная, по умолчанию 24 часа.
+
+`JWT_SECRET` — ключ подписи JWT из 64 шестнадцатеричных символов. Сгенерируйте ключ командой `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` и сохраните его в локальном `.env`.
 
 ## Загрузка аватара
 
