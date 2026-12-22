@@ -41,6 +41,10 @@ export class UserService implements IUserService {
     return user;
   }
 
+  updateAvatar(id: string, avatar: string): Promise<UserDocument | null> {
+    return this.userModel.findByIdAndUpdate(id, {$set: {avatar}}, {new: true}).exec();
+  }
+
   findByEmail(email: string): Promise<UserDocument | null> {
     return this.userModel.findOne({email}).exec();
   }

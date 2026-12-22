@@ -340,6 +340,65 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /users/avatar:
+    post:
+      operationId: uploadUserAvatar
+      summary: Загрузить аватар текущего пользователя
+      tags:
+        - users
+      security:
+        - bearerAuth: []
+
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - avatar
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: Изображение JPG или PNG размером до 2 МБ
+
+      responses:
+        '200':
+          description: Аватар загружен, возвращён обновлённый профиль
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+        '400':
+          description: Файл отсутствует или имеет неподдерживаемый формат
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+        '401':
+          description: Пользователь не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+        '404':
+          description: Пользователь не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+        '413':
+          description: Файл превышает ограничение размера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
   /users/login:
     post:
       operationId: loginUser
@@ -744,7 +803,7 @@ components:
 
         avatar:
           type: string
-          format: uri
+          format: uri-reference
 
     OfferPreview:
       type: object

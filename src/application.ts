@@ -14,6 +14,7 @@ import {HttpError} from './shared/libs/rest/http-error.js';
 import {errorHandler} from './shared/libs/rest/error-handler.js';
 import {IExceptionFilter} from './shared/libs/rest/exception-filter.interface.js';
 import {CommentController} from './shared/modules/comment/comment.controller.js';
+import {resolve as resolvePath} from 'node:path';
 
 @injectable()
 export class Application {
@@ -58,6 +59,9 @@ export class Application {
   }
 
   public initMiddleware(): void {
+    const uploadDirectory = resolvePath(this.config.get('uploadDirectory') || 'uploads');
+    this.expressApp.locals.uploadDirectory = uploadDirectory;
+    this.expressApp.use('/uploads', express.static(uploadDirectory, {index: false}));
     this.expressApp.use(express.json());
     this.expressApp.use(async (req, res, next) => {
       const header = req.get('Authorization');
