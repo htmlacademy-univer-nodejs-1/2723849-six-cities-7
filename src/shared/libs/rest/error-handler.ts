@@ -14,6 +14,10 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, nex
     res.status(409).json({message: 'Запись уже существует'});
     return;
   }
+  if (typeof error === 'object' && error !== null && 'type' in error && error.type === 'entity.too.large') {
+    res.status(413).json({message: 'Превышен допустимый размер тела запроса'});
+    return;
+  }
   if (error instanceof Error && (error.name === 'CastError' || error instanceof SyntaxError)) {
     res.status(400).json({message: 'Некорректный запрос'});
     return;

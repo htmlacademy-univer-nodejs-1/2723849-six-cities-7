@@ -67,6 +67,10 @@ export class ExceptionFilter implements IExceptionFilter {
       return new HttpError(400, 'Некорректный JSON');
     }
 
+    if ('type' in error && error.type === 'entity.too.large') {
+      return new HttpError(413, 'Превышен допустимый размер тела запроса');
+    }
+
     return null;
   }
 }

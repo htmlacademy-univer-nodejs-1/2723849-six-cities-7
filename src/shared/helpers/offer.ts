@@ -1,5 +1,10 @@
+import {plainToInstance} from 'class-transformer';
+import {validateSync} from 'class-validator';
+import {CreateOfferBodyDto} from '../modules/offer/dto/offer-body.dto.js';
+import {CreateUserBody} from '../modules/user/dto/create-user-body.js';
 import {MockServerDataType} from '../types/mock-server-data.type';
 import {Offer} from '../types/offer.type';
+import {UserTypes} from '../types/user-type.type.js';
 import {getRandomItem, random} from './random.js';
 
 export function createOffer(data: MockServerDataType): Offer {
@@ -30,7 +35,7 @@ export function offerToTSV(offer: Offer): string {
   return [
     offer.title,
     offer.description,
-    offer.date,
+    new Date(offer.date).toISOString(),
     offer.city,
     offer.previewImage,
     offer.housingImages.join(';'),
@@ -52,7 +57,7 @@ export function offerToTSV(offer: Offer): string {
   ].join('\t');
 }
 
-export function parseOffer(fields: string[]): Offer {
+export function parseOffer(fields: string[]): Omit<Offer, 'isFavorite'> {
   if (fields.length !== 21) {
     throw new Error('Expected 21 fields in TSV row');
   }
@@ -81,32 +86,63 @@ export function parseOffer(fields: string[]): Offer {
     longitude
   ] = fields;
 
-  return {
-    title,
-    description,
-    date: new Date(date),
-    city: city as Offer['city'],
-    previewImage,
-    housingImages: housingImages.split(';'),
+  const normalizedType = userType === 'обычный' ? 'regular' : userType.toLowerCase();
+  const authorType = UserTypes.find((type) => type.toLowerCase() === normalizedType);
+  if (!authorType) {
+    throw new Error('Некорректный тип автора');
+  }
+  if ([isPremium, isFavorite].some((value) => value !== 'true' && value !== 'false')) {
+    throw new Error('Поля isPremium и isFavorite должны содержать true или false');
+  }
+  if (!/^[1-5](?:\.[0-9])?$/.test(rating) || Number(rating) > 5) {
+    throw new Error('Рейтинг должен быть от 1 до 5 с точностью до одного знака после запятой');
+  }
+  if ([roomCount, guestCount, rentPrice, latitude, longitude].some((value) => value.trim() === '')) {
+    throw new Error('Числовые поля предложения должны быть заполнены');
+  }
+
+  const offer = plainToInstance(CreateOfferBodyDto, {
+    title, description, createdAt: date, city, previewImage,
+    images: housingImages.split(';'),
     isPremium: isPremium === 'true',
-    isFavorite: isFavorite === 'true',
+    type: housingType,
+    roomsCount: Number(roomCount),
+    guestsCount: Number(guestCount),
+    price: Number(rentPrice),
+    amenities: amenities.split(';'),
+    location: {latitude: Number(latitude), longitude: Number(longitude)}
+  });
+  const author = plainToInstance(CreateUserBody, {
+    name, email, password, avatar: avatar || undefined,
+    userType: authorType === 'Pro' ? 'pro' : 'regular'
+  });
+  const errors = [...validateSync(offer), ...validateSync(author)];
+  if (errors.length > 0) {
+    throw new Error(`Некорректные поля TSV: ${errors.map((error) => error.property).join(', ')}`);
+  }
+
+  return {
+    title: offer.title,
+    description: offer.description,
+    date: new Date(date),
+    city: offer.city,
+    previewImage,
+    housingImages: offer.images,
+    isPremium: offer.isPremium,
     rating: Number(rating),
-    housingType: housingType as Offer['housingType'],
-    roomCount: Number(roomCount),
-    guestCount: Number(guestCount),
-    rentPrice: Number(rentPrice),
-    amenities: amenities.split(';') as Offer['amenities'],
+    housingType: offer.type,
+    roomCount: offer.roomsCount,
+    guestCount: offer.guestsCount,
+    rentPrice: offer.price,
+    amenities: offer.amenities,
     author: {
       name,
       email,
-      avatar,
+      avatar: author.avatar,
       password,
-      type: userType as Offer['author']['type']
+      type: authorType
     },
-    coordinates: {
-      latitude: Number(latitude),
-      longitude: Number(longitude)
-    }
+    coordinates: offer.location
   };
 }
 

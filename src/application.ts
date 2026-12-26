@@ -15,6 +15,7 @@ import {IExceptionFilter} from './shared/libs/rest/exception-filter.interface.js
 import {CommentController} from './shared/modules/comment/comment.controller.js';
 import {resolve as resolvePath} from 'node:path';
 import {JwtAuthService} from './shared/modules/auth/jwt-auth.service.js';
+import cors from 'cors';
 
 @injectable()
 export class Application {
@@ -35,6 +36,7 @@ export class Application {
   ) {}
 
   public async init(uri?: string): Promise<void> {
+    this.expressApp.use(cors());
     this.config.validate({allowed: 'strict'});
     await this.databaseClient.connect(uri);
     this.initMiddleware();
@@ -62,6 +64,7 @@ export class Application {
     const uploadDirectory = resolvePath(this.config.get('uploadDirectory') || 'uploads');
     this.expressApp.locals.uploadDirectory = uploadDirectory;
     this.expressApp.use('/uploads', express.static(uploadDirectory, {index: false}));
+    this.expressApp.use('/static', express.static(resolvePath('public'), {index: false}));
     this.expressApp.use(express.json());
     this.expressApp.use(async (req, res, next) => {
       const header = req.get('Authorization');
